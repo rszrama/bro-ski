@@ -1,5 +1,14 @@
 # Changelog
 
+Each release bumps GAME_VERSION in index.html by 1, adds a section here, and updates the version in the README. The start screen reads GAME_VERSION and shows it as "v1", "v2", and so on.
+
+## 3
+
+- The start screen shows the version (e.g. "v3") under the subtitle, like Dino Wand.
+- Best score is now saved per version (broski.best.v3), so a new version starts with a fresh high score. Older saved scores, including the unversioned broski.best from v1/v2, are removed on load.
+- Fixed kicker ramps facing backwards: the low end now faces the approaching skier and the tall end with the orange lip is the far (downhill) end. The ride-up height profile, lip launch and boost window (back half of the ramp, or just after the lip) were already computed for this orientation, so they now match what you see.
+
+
 ## 2
 
 - Faster: base speed raised from 15 to 21 m/s at the start (ramps to 35 m/s by ~2,100 m, then keeps climbing slowly); a bit more room between obstacle rows to compensate

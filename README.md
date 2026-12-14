@@ -1,6 +1,6 @@
 # Bro Ski: Cryptid Slopes
 
-Version **2**. Each feature PR bumps `GAME_VERSION` in `index.html` by 1, then updates this line and [CHANGELOG.md](CHANGELOG.md).
+Version **3**. Each feature PR bumps `GAME_VERSION` in `index.html` by 1, then updates this line and [CHANGELOG.md](CHANGELOG.md).
 
 A low-poly 3D downhill skiing game: bomb the mountain in an over-the-shoulder view, dodge increasingly ridiculous obstacles, jump stuff for bonus points, and throw 360s.
 
@@ -30,7 +30,7 @@ You ski downhill automatically; the farther you get, the higher your score (1 po
 - **Tricks:** just double-tap jump (a second press while airborne). If you were moving left or right when you jumped, you do a **360 that way (+200**, **+400** for a 720 in the same jump). If you were going straight, you do a **spread eagle (+100)**. Tricks are forgiving: land with one at least 40% done and it counts; land earlier and it just cancels, with no crash
 - **Kicker boost:** hit a kicker and tap jump near the lip (the orange strip) for a boosted jump (about 3.3–3.8 m peak) that clears a moose or other big obstacle. Miss the timing and you still get a normal-height launch. Tap within a split second after leaving the lip also counts
 - **Limbo:** pass under a high-flying Mothman; **Close call:** brush past something without touching it
-- Your best score is saved in the browser
+- Your best score for the current version is saved in the browser (the start screen shows the version, e.g. "v3"; a new version starts with a fresh best)
 
 ## Controls
 

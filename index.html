@@ -55,6 +55,7 @@
     .panel { max-width: 560px; width: 100%; text-align: center; background: rgba(12,30,58,.72); border: 2px solid rgba(255,255,255,.25); border-radius: 22px; padding: 22px 22px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
     .title { font-size: 58px; font-weight: 900; line-height: .95; letter-spacing: 2px; color: #fff; text-shadow: 0 4px 0 #2d6fd6, 0 8px 18px rgba(0,0,0,.4); }
     .subtitle { font-size: 20px; font-weight: 900; color: #ffe066; letter-spacing: 4px; text-transform: uppercase; margin-top: 8px; }
+    .game-version { font-size: 11px; letter-spacing: 0.14em; opacity: .6; margin-top: 8px; font-weight: 700; }
     .blurb { margin: 14px auto 10px; font-size: 15px; line-height: 1.45; opacity: .95; max-width: 440px; }
     .controls { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; text-align: left; font-size: 14px; margin: 10px auto 4px; max-width: 420px; }
     .controls b { color: #ffe066; white-space: nowrap; }
@@ -102,6 +103,7 @@
     <div class="panel">
       <div class="title">BRO SKI</div>
       <div class="subtitle">Cryptid Slopes</div>
+      <div id="game-version" class="game-version"></div>
       <div class="blurb">Bomb the mountain. The farther you get, the weirder it gets: trees and moguls, then wildlife, then couches and rogue snowplows, then full-on cryptids. Jump things for bonus points and throw 360s for more.</div>
       <div class="controls desk">
         <b>&larr; &rarr; / A D</b><span>Steer</span>
@@ -160,7 +162,7 @@
 import * as THREE from "three";
 window.__broskiStarted = true;
 
-const GAME_VERSION = 2;
+const GAME_VERSION = 3;
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -406,7 +408,8 @@ function buildMogul() {
   const g = new THREE.Group();
   const W = KINDS_MOGUL.rx, L = KINDS_MOGUL.rz, H = KINDS_MOGUL.h;
   const geo = cg("kicker", () => {
-    const v = [[-W, 0, -L], [W, 0, -L], [W, 0, L], [-W, 0, L], [-W, H, L], [W, H, L]];
+    // Local +z faces the approaching skier (uphill side): low at +L, lip (tall end) at -L, the far/downhill end.
+    const v = [[-W, 0, -L], [W, 0, -L], [W, 0, L], [-W, 0, L], [-W, H, -L], [W, H, -L]];
     const A = v[0], B = v[1], C = v[2], D = v[3], E = v[4], F = v[5];
     const tris = [A, B, F, A, F, E, D, C, F, D, F, E, A, E, D, B, C, F];
     const gg = new THREE.BufferGeometry();
@@ -417,7 +420,7 @@ function buildMogul() {
   if (!kickerMat) kickerMat = new THREE.MeshLambertMaterial({ color: 0xeef4fc, flatShading: true, side: THREE.DoubleSide });
   add(g, geo, kickerMat, 0, 0, 0);
   const th = Math.atan2(H, 2 * L);
-  const lip = box(g, W * 2 - 0.2, 0.05, 0.4, glow(0xffa63d), 0, H - 0.03, L - 0.22); lip.rotation.x = -th;
+  const lip = box(g, W * 2 - 0.2, 0.05, 0.4, glow(0xffa63d), 0, H - 0.03, -L + 0.22); lip.rotation.x = th;
   return g;
 }
 const KINDS_MOGUL = { rx: 1.7, rz: 2.6, h: 1.1 };
@@ -670,8 +673,26 @@ let state = "start", prevState = "play", crashT = 0, overAt = 0, crashCause = ""
 let obs = [];
 let nextSpawn = 55;
 let curTier = 0;
+// Best score is kept per game version: a new version starts fresh, and older versions' saved scores are removed.
+const BEST_KEY = "broski.best.v" + GAME_VERSION;
 let best = 0;
-try { best = parseInt(localStorage.getItem("broski.best") || "0", 10) || 0; } catch (e) { best = 0; }
+function cleanOldScores() {
+  try {
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k === "broski.best" || (k.startsWith("broski.best.v") && k !== BEST_KEY))) stale.push(k);
+    }
+    for (const k of stale) localStorage.removeItem(k);
+  } catch (e) { /* storage unavailable */ }
+}
+function loadBest() {
+  cleanOldScores();
+  try { best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; } catch (e) { best = 0; }
+}
+function saveBest() { try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} }
+loadBest();
+$("game-version").textContent = "v" + GAME_VERSION;
 const JUMP_V = 10, GRAV = 24, SPIN_T = 0.5, EAGLE_T = 0.6;
 const RAMP_V = 8, BOOST_V = 11.6;           // kicker launch / boosted (lip-timed) jump
 const SPIN_PTS = 200, EAGLE_PTS = 100;
@@ -1038,7 +1059,7 @@ function gameOver() {
   state = "over"; overAt = performance.now();
   const score = P.bonus + Math.floor(P.d);
   const isBest = score > best;
-  if (isBest) { best = score; try { localStorage.setItem("broski.best", String(best)); } catch (e) {} }
+  if (isBest) { best = score; saveBest(); }
   $("cause").textContent = crashCause;
   $("oScore").textContent = fmt(score); $("oBest").textContent = fmt(best);
   $("oDist").textContent = fmt(P.d) + " m"; $("oTricks").textContent = P.jumps + " / " + P.spins;
