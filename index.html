@@ -40,14 +40,16 @@
     #best { font-size: 13px; opacity: .85; margin-top: 2px; font-weight: 700; }
     #btns { margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end; pointer-events: auto; }
     .iconBtn { width: 40px; height: 40px; border-radius: 12px; border: 2px solid rgba(255,255,255,.55); background: rgba(10,30,60,.45); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; touch-action: manipulation; }
-    #popups { position: absolute; left: 50%; top: 24%; width: 0; }
+    #popups { position: absolute; left: 50%; top: calc(7% + env(safe-area-inset-top)); width: 0; }
     .pop { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 26px; font-weight: 900; color: #fff; animation: rise 1.3s ease-out forwards; -webkit-text-stroke: 1px rgba(0,30,70,.6); }
     .pop.big { font-size: 46px; color: #ffe066; }
     .pop.good { color: #7fffb0; }
     .pop.warn { color: #ff8a5c; }
     .pop.small { font-size: 18px; color: #bfe6ff; }
-    @keyframes rise { 0% { opacity: 0; transform: translate(-50%, 18px) scale(.6); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.12); } 25% { transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1); } }
-    #banner { position: absolute; left: 0; right: 0; top: 40%; text-align: center; opacity: 0; transition: opacity .35s; }
+    @keyframes rise { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.6); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.12); } 25% { transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -18px) scale(1); } }
+    @media (max-width: 900px) { #popups { top: calc(15% + env(safe-area-inset-top)); } #banner { top: calc(17% + env(safe-area-inset-top)); } }
+    @media (orientation: portrait) { #popups { top: calc(13% + env(safe-area-inset-top)); } #banner { top: calc(15% + env(safe-area-inset-top)); } .pop { font-size: 22px; } .pop.big { font-size: 36px; } }
+    #banner { position: absolute; left: 0; right: 0; top: calc(10% + env(safe-area-inset-top)); text-align: center; opacity: 0; transition: opacity .35s; }
     #banner.show { opacity: 1; }
     #bannerT { font-size: 40px; font-weight: 900; color: #ffe066; letter-spacing: 2px; text-transform: uppercase; -webkit-text-stroke: 1px rgba(0,30,70,.6); }
     #bannerS { font-size: 17px; font-weight: 700; margin-top: 4px; }
@@ -81,7 +83,7 @@
       .title { font-size: 40px; } .subtitle { font-size: 15px; } .panel { padding: 14px 18px; } .blurb { margin: 8px auto 6px; font-size: 13px; }
       .controls { font-size: 12px; gap: 3px 10px; } .play { margin-top: 10px; padding: 10px 36px; font-size: 20px; }
       #joy { width: 140px; height: 140px; } #knob { width: 60px; height: 60px; } #jumpBtn { width: 108px; height: 108px; }
-      #score { font-size: 30px; } #tier { font-size: 16px; } #bannerT { font-size: 30px; } .stat .v { font-size: 20px; } .stats { margin: 8px 0 2px; }
+      #score { font-size: 30px; } #tier { font-size: 16px; } #bannerT { font-size: 30px; } .pop { font-size: 20px; } .pop.big { font-size: 32px; } .pop.small { font-size: 15px; } .stat .v { font-size: 20px; } .stats { margin: 8px 0 2px; }
     }
   </style>
 </head>
@@ -95,7 +97,7 @@
       <div id="btns"><button id="muteBtn" class="iconBtn" aria-label="Mute">&#9835;</button><button id="pauseBtn" class="iconBtn" aria-label="Pause">II</button></div>
     </div>
     <div id="popups"></div>
-    <div id="banner"><div id="bannerT"></div><div id="bannerS"></div></div>
+    <div id="banner" style="left:0"><div id="bannerT"></div><div id="bannerS"></div></div>
   </div>
   <div id="touch"><div id="joy"><div id="knob"></div></div><div id="jumpBtn">JUMP</div></div>
 
@@ -135,7 +137,7 @@
       </div>
       <div id="newBest" class="hidden">New best!</div>
       <button class="play" id="againBtn">PLAY AGAIN</button>
-      <div class="hint desk">Press Enter to ride again</div>
+      <div class="hint desk">Press Space to play again</div>
     </div>
   </div>
 
@@ -162,7 +164,7 @@
 import * as THREE from "three";
 window.__broskiStarted = true;
 
-const GAME_VERSION = 3;
+const GAME_VERSION = 4;
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -668,10 +670,10 @@ function pick(pool) {
 }
 
 // ---------------------------------------------------------------- game state
-const P = { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 0, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, jumpDir: 0, maxY: 0, gy: 0 };
+const P = { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 0, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, launchBoosted: false, chain: 0, boostGroundT: -9, jumpDir: 0, maxY: 0, gy: 0 };
 let state = "start", prevState = "play", crashT = 0, overAt = 0, crashCause = "";
 let obs = [];
-let nextSpawn = 55;
+let nextSpawn = 55, nextRowMin = 0;
 let curTier = 0;
 // Best score is kept per game version: a new version starts fresh, and older versions' saved scores are removed.
 const BEST_KEY = "broski.best.v" + GAME_VERSION;
@@ -696,6 +698,7 @@ $("game-version").textContent = "v" + GAME_VERSION;
 const JUMP_V = 10, GRAV = 24, SPIN_T = 0.5, EAGLE_T = 0.6;
 const RAMP_V = 8, BOOST_V = 11.6;           // kicker launch / boosted (lip-timed) jump
 const SPIN_PTS = 200, EAGLE_PTS = 100;
+const CHAIN_PTS = 300, CHAIN_WINDOW = 0.35;   // chain link points x (links - 1); boost on a ramp within 0.35 s of landing there
 const baseSpeed = (d) => 21 + Math.min(14, d / 150) + Math.max(0, (d - 2600) / 450);
 const sgn = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
@@ -734,6 +737,15 @@ function spawnRow(d) {
       const cnt = 3 + Math.floor(Math.random() * 3);
       const first = spawnObstacle(id, x, d);
       for (let j = 1; j < cnt; j++) { const o = spawnObstacle(id, clamp(x - Math.sign(first.vx) * j * 0.95, -19, 19), d + rand(-0.3, 0.3)); o.vx = first.vx; }
+    } else if (id === "mogul" && Math.random() < 0.4) {
+      // Ramp series: 2-3 kickers in a line, spaced so a boosted launch can reach the next one
+      const cnt = Math.random() < 0.3 ? 3 : 2;
+      let dd = d;
+      for (let j = 0; j < cnt; j++) {
+        spawnObstacle("mogul", x, dd);
+        dd += baseSpeed(dd) * rand(1.0, 1.25);
+      }
+      nextRowMin = dd + 6;
     } else {
       spawnObstacle(id, x, d);
       if (id === "mogul" && tierAt(d) >= 1 && Math.random() < 0.45) {
@@ -931,14 +943,21 @@ window.addEventListener("keydown", (e) => {
   keys[k] = true;
   if (k === "Space") {
     if (state === "play") jumpPress();
-    else if (state === "start" || (state === "over" && performance.now() - overAt > 700)) startGame();
+    else if (state === "start" || canRestart()) startGame();
   } else if (k === "Enter") {
-    if (state === "start" || (state === "over" && performance.now() - overAt > 400)) startGame();
+    if (state === "start" || canRestart()) startGame();
     else if (state === "paused") togglePause();
   } else if (k === "KeyP" || k === "Escape") togglePause();
   else if (k === "KeyM") setMuted(!muted);
 });
-window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+window.addEventListener("keyup", (e) => { keys[e.code] = false; if (e.code === "Space") spaceReleasedAfterOver = true; });
+// Restart guard: wait ~0.7 s after game over, and a Space that was already held/mashed when the game ended
+// only counts once it has been released and pressed again.
+let spaceReleasedAfterOver = true;
+function canRestart() {
+  if (state !== "over" || performance.now() - overAt < 700) return false;
+  return !keys.Space || spaceReleasedAfterOver;
+}
 window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; if (state === "play") togglePause(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && state === "play") togglePause(); });
 
@@ -991,11 +1010,12 @@ function requestFs() {
 // ---------------------------------------------------------------- UI
 const popLayer = $("popups");
 let popSlot = 0;
+const shortScreen = innerHeight < 500;
 function popup(text, cls) {
   const el = document.createElement("div");
   el.className = "pop " + (cls || "");
   el.textContent = text;
-  el.style.top = (popSlot % 4) * 42 + "px";
+  el.style.top = (popSlot % 3) * (shortScreen ? 30 : 40) + "px";
   popSlot++;
   popLayer.appendChild(el);
   setTimeout(() => el.remove(), 1300);
@@ -1034,7 +1054,7 @@ function startGame() {
   unlockAudio();
   requestFs();
   clearObstacles();
-  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 16, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, jumpDir: 0, maxY: 0, gy: 0 });
+  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 16, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, launchBoosted: false, chain: 0, boostGroundT: -9, jumpDir: 0, maxY: 0, gy: 0 });
   nextSpawn = 55; curTier = 0; trail.length = 0; lastHud = "";
   for (const e of edgeTrees) e.d = rand(-30, 400);
   resetSkierPose();
@@ -1057,6 +1077,7 @@ function crash(msg) {
 }
 function gameOver() {
   state = "over"; overAt = performance.now();
+  spaceReleasedAfterOver = !keys.Space;
   const score = P.bonus + Math.floor(P.d);
   const isBest = score > best;
   if (isBest) { best = score; saveBest(); }
@@ -1075,11 +1096,13 @@ function jumpPress() {
     P.air = true; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; P.maxY = P.y;
     P.jumpDir = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : 0;
     P.fromRamp = false; P.boosted = false;
-    if (P.onRamp && frac >= 0.5) { P.vy = BOOST_V; P.boosted = true; boostFx(); }
-    else P.vy = JUMP_V;
+    P.launchBoosted = false;
+    if (P.onRamp && frac >= 0.5) { P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch(); }
+    else if (P.onRamp && perfT - P.boostGroundT < CHAIN_WINDOW) { P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch(); }
+    else { P.vy = JUMP_V; P.chain = 0; }
     sfx.jump(); emit(P.x, P.y + 0.1, 0.4, 0, 2, 2, 1.5, 12);
   } else if (P.fromRamp && !P.boosted && P.airT < 0.16) {
-    P.vy = BOOST_V; P.boosted = true; boostFx();
+    P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch();
   } else if (!P.spin && !P.eagle) {
     if (P.jumpDir === 0) { P.eagle = { t: 0 }; sfx.whoosh(); }
     else {
@@ -1087,6 +1110,17 @@ function jumpPress() {
       P.spin = { t: 0, dir: d > 0 ? -1 : 1 }; sfx.whoosh();
     }
   }
+}
+function rampBoostLaunch() {
+  if (P.launchBoosted) return;
+  P.launchBoosted = true;
+  if (P.chain >= 1) {
+    P.chain++;
+    const pts = CHAIN_PTS * (P.chain - 1);
+    P.bonus += pts;
+    popup("RAMP CHAIN x" + P.chain + "! +" + pts, "big");
+    sfx.spin();
+  } else P.chain = 1;
 }
 function boostFx() { popup("KICKER BOOST!", "big"); sfx.bonus(); emit(P.x, P.y, 0.3, 0, 3, 3, 2, 22); }
 function finishSpin() {
@@ -1115,7 +1149,14 @@ function groundAt() {
   return g;
 }
 function land(g) {
-  P.y = g; P.vy = 0; P.air = false; P.onRamp = g > 0.02; P.fromRamp = false;
+  const onRampLanding = g > 0.02;
+  const carriedBoost = P.launchBoosted;
+  P.y = g; P.vy = 0; P.air = false; P.onRamp = onRampLanding; P.fromRamp = false; P.launchBoosted = false;
+  if (onRampLanding && carriedBoost && P.chain >= 1) {
+    P.boostGroundT = perfT;   // boost on this ramp (riding off the lip or jumping) keeps the chain going
+  } else if (!(onRampLanding && P.chain >= 1 && perfT - P.boostGroundT < CHAIN_WINDOW)) {
+    P.chain = 0;
+  }
   // Forgiving tricks: a trick that's at least ~40% done snaps to complete; less than that just cancels. No crash.
   if (P.spin) { if (P.spin.t / SPIN_T >= 0.4) finishSpin(); else { P.spin = null; popup("Too late!", "small"); } }
   if (P.eagle) { if (P.eagle.t / EAGLE_T >= 0.4) finishEagle(); else P.eagle = null; }
@@ -1147,8 +1188,13 @@ function update(dt) {
     if (!P.air) {
       if (P.onRamp && P.y > g + 0.05 && P.y > 0.25) {   // ran off the lip of a kicker
         P.air = true; P.vy = RAMP_V; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; P.maxY = P.y;
-        P.fromRamp = true; P.boosted = false; P.jumpDir = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : 0;
+        P.fromRamp = true; P.boosted = false; P.launchBoosted = false; P.jumpDir = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : 0;
         sfx.jump(); emit(P.x, P.y, 0.4, 0, 2, 2, 1.5, 12);
+        if (P.chain >= 1 && perfT - P.boostGroundT < 3 && P.boostGroundT > 0 && P.onRamp) {
+          // landed a boosted jump on this ramp: riding off the lip keeps the chain with a boost
+          P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch();
+        }
+        P.onRamp = false;
         if (!P.sawKickerTip) { P.sawKickerTip = true; popup("Tap jump at the lip for a BOOST", "small"); }
       } else { P.y = g; P.onRamp = g > 0.02; }
     }
@@ -1182,7 +1228,7 @@ function update(dt) {
 
   // obstacles
   if (state === "play" || state === "crash") {
-    while (nextSpawn < P.d + 140) { spawnRow(nextSpawn); nextSpawn += gapAt(nextSpawn); }
+    while (nextSpawn < P.d + 140) { nextRowMin = 0; spawnRow(nextSpawn); nextSpawn = Math.max(nextSpawn + gapAt(nextSpawn), nextRowMin); }
   }
   for (let i = obs.length - 1; i >= 0; i--) {
     const o = obs[i]; const k = o.k; const ud = o.mesh.userData;

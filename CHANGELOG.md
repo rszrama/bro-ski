@@ -2,6 +2,12 @@
 
 Each release bumps GAME_VERSION in index.html by 1, adds a section here, and updates the version in the README. The start screen reads GAME_VERSION and shows it as "v1", "v2", and so on.
 
+## 4
+
+- Game over: press **Space** to play again (the hint now says so); Enter still works. Restarts are ignored for 0.7 s after game over, and a Space that was held down through the crash only counts after it is released and pressed again.
+- Stage announcements and score/trick popups moved up into the sky, well above the horizon, so they no longer hide oncoming obstacles (desktop, mobile landscape and portrait).
+- Ramp Chain bonus: boost off one ramp and boost again off the next ramp in a row for "RAMP CHAIN x2" (+300), x3 (+600), x4 (+900)... About 40% of ramp spawns are now a series of 2-3 ramps in a line, spaced to be reachable with boosted launches.
+
 ## 3
 
 - The start screen shows the version (e.g. "v3") under the subtitle, like Dino Wand.
