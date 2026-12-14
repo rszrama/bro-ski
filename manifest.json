@@ -1,0 +1,22 @@
+{
+  "name": "Bro Ski: Cryptid Slopes",
+  "short_name": "Bro Ski",
+  "description": "A low-poly 3D downhill skiing game: dodge trees, wildlife, couches, snowplows and cryptids.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#0f2238",
+  "theme_color": "#0f2238",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
