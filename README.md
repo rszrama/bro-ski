@@ -1,6 +1,6 @@
 # Bro Ski: Cryptid Slopes
 
-Version **1**. Each feature PR bumps `GAME_VERSION` in `index.html` by 1, then updates this line and [CHANGELOG.md](CHANGELOG.md).
+Version **2**. Each feature PR bumps `GAME_VERSION` in `index.html` by 1, then updates this line and [CHANGELOG.md](CHANGELOG.md).
 
 A low-poly 3D downhill skiing game: bomb the mountain in an over-the-shoulder view, dodge increasingly ridiculous obstacles, jump stuff for bonus points, and throw 360s.
 
@@ -16,7 +16,7 @@ You ski downhill automatically; the farther you get, the higher your score (1 po
 
 | Distance | Tier | What shows up |
 | --- | --- | --- |
-| 0 m | **Bunny Hill** | Trees, rocks, fallen logs, moguls (moguls launch you into the air) |
+| 0 m | **Bunny Hill** | Trees, rocks, fallen logs, and kicker ramps (they launch you as high as a normal jump; time a tap at the lip for a boost) |
 | 350 m | **Wildlife Crossing** | Deer, mountain goats, bears, moose, marching penguin lines |
 | 900 m | **Ridiculous Run** | Walking snowmen, couches sliding downhill, porta-potties, runaway grand pianos, rogue snowplows driving uphill at you (they honk) |
 | 1,600 m | **Cryptid Country** | Bigfoot, a Yeti that tracks you, Mothman swooping low, the hopping Jersey Devil, a fast Chupacabra, and Nessie popping out of frozen ponds |
@@ -25,9 +25,10 @@ You ski downhill automatically; the farther you get, the higher your score (1 po
 ### Scoring
 
 - **Distance:** 1 point per meter
-- **Jump over an obstacle:** 100–500 points depending on what it is (multiplied past 1,500 m and 3,000 m). Trees, moose, porta-potties, snowplows, Bigfoot, and the Yeti are too tall to clear
+- **Jump over an obstacle:** 100–700 points depending on what it is (multiplied past 1,500 m and 3,000 m). Trees are too tall to clear; moose, porta-potties, snowplows, Bigfoot, and the Yeti (2.5–3 m) need a **kicker boost**
 - **Combo:** clear two or more things in one jump for a combo bonus
-- **360:** double-tap jump while holding left or right to spin. +500 for a 360, +1,000 more for a 720 in the same air. Land before you're 60% around and you wipe out
+- **Tricks:** just double-tap jump (a second press while airborne). If you were moving left or right when you jumped, you do a **360 that way (+200**, **+400** for a 720 in the same jump). If you were going straight, you do a **spread eagle (+100)**. Tricks are forgiving: land with one at least 40% done and it counts; land earlier and it just cancels, with no crash
+- **Kicker boost:** hit a kicker and tap jump near the lip (the orange strip) for a boosted jump (about 3.3–3.8 m peak) that clears a moose or other big obstacle. Miss the timing and you still get a normal-height launch. Tap within a split second after leaving the lip also counts
 - **Limbo:** pass under a high-flying Mothman; **Close call:** brush past something without touching it
 - Your best score is saved in the browser
 
@@ -37,14 +38,14 @@ You ski downhill automatically; the farther you get, the higher your score (1 po
 
 - **← / →** or **A / D** steer
 - **↑ / W** tuck (faster), **↓ / S** brake
-- **Space** jump; press **Space** again in the air while holding a direction for a 360
+- **Space** jump; press **Space** again in the air for a trick (360 the way you were moving, spread eagle if straight)
 - **P** or **Esc** pause, **M** mute, **Enter** / **Space** to start or ride again
 
 ### Mobile / touch
 
 - Big fixed **joystick** in the bottom-left steers (push up to tuck, down to brake). After you press it, that finger keeps steering even if you slide off the pad, like Dino Wand
-- **JUMP** button on the right; double-tap it while steering for a 360. Steering and jumping work at the same time (multi-touch)
-- On phones and tablets, **Play** goes full screen. **iPhone:** Safari can't go full screen in the browser; use **Share → Add to Home Screen** and launch Bro Ski from that icon. Keep the Ring/Silent switch off so audio isn't muted
+- **JUMP** button on the right; double-tap it in the air for a trick (360 the way you were moving, spread eagle if straight). Steering and jumping work at the same time (multi-touch)
+- On phones and tablets, **Play** goes full screen. **iPhone:** Safari can't go full screen in the browser; use **Share → Add to Home Screen** and launch Bro Ski from that icon. Audio uses the same silent-<audio> unlock as Dino Wand, so sound plays even with the Ring/Silent switch on
 
 ![Bro Ski on mobile](screenshot-mobile.png)
 

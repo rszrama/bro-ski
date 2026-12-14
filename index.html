@@ -107,14 +107,14 @@
         <b>&larr; &rarr; / A D</b><span>Steer</span>
         <b>&uarr; / W</b><span>Tuck (faster)</span>
         <b>&darr; / S</b><span>Brake</span>
-        <b>Space</b><span>Jump &mdash; clear obstacles for bonus</span>
-        <b>Space &times;2 + &larr;/&rarr;</b><span>360 spin (land it!)</span>
+        <b>Space</b><span>Jump &mdash; clear obstacles for bonus. On a kicker, tap at the lip for a huge boost</span>
+        <b>Space &times;2</b><span>Trick: tap again in the air. 360 the way you were moving; spread eagle if straight</span>
         <b>P / M</b><span>Pause / mute</span>
       </div>
       <div class="controls mob">
         <b>Joystick</b><span>Steer (push up to tuck, down to brake). Keeps tracking even if your thumb slides off.</span>
         <b>JUMP</b><span>Jump &mdash; clear obstacles for bonus</span>
-        <b>JUMP &times;2 + steer</b><span>360 spin (land it!)</span>
+        <b>JUMP &times;2</b><span>Trick: tap again in the air. 360 the way you were moving; spread eagle if straight</span><b>Kickers</b><span>Hit the ramp, tap JUMP at the lip for a huge boost over big obstacles</span>
       </div>
       <button class="play" id="playBtn">PLAY</button>
       <div class="hint" id="startBest"></div>
@@ -129,7 +129,7 @@
         <div class="stat"><div class="v" id="oScore">0</div><div class="l">Score</div></div>
         <div class="stat"><div class="v" id="oBest">0</div><div class="l">Best</div></div>
         <div class="stat"><div class="v" id="oDist">0 m</div><div class="l">Distance</div></div>
-        <div class="stat"><div class="v" id="oTricks">0</div><div class="l">Jumps / 360s</div></div>
+        <div class="stat"><div class="v" id="oTricks">0</div><div class="l">Jumps / tricks</div></div>
       </div>
       <div id="newBest" class="hidden">New best!</div>
       <button class="play" id="againBtn">PLAY AGAIN</button>
@@ -160,7 +160,7 @@
 import * as THREE from "three";
 window.__broskiStarted = true;
 
-const GAME_VERSION = 1;
+const GAME_VERSION = 2;
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -172,7 +172,7 @@ let isTouch = coarse || ("ontouchstart" in window);
 if (isTouch) document.body.classList.add("touch");
 
 // ---------------------------------------------------------------- renderer / scene
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -193,7 +193,7 @@ scene.add(new THREE.AmbientLight(0xffffff, 0.25));
 
 // Sky dome with a gradient (ignores fog)
 {
-  const g = new THREE.SphereGeometry(1200, 24, 12);
+  const g = new THREE.SphereGeometry(1200, 12, 8);
   const cols = [];
   const pos = g.attributes.position;
   const top = new THREE.Color(0x5d9be0), mid = new THREE.Color(SKY);
@@ -213,14 +213,14 @@ const mountains = new THREE.Group();
 {
   const mm = new THREE.MeshLambertMaterial({ color: 0x9fb4cf, flatShading: true, fog: false });
   const cap = new THREE.MeshLambertMaterial({ color: 0xf6f9ff, flatShading: true, fog: false });
-  for (let i = 0; i < 16; i++) {
-    const x = -900 + i * 120 + rand(-40, 40);
-    const h = rand(160, 320), r = rand(110, 190);
-    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mm);
+  for (let i = 0; i < 7; i++) {
+    const x = -840 + i * 280 + rand(-60, 60);
+    const h = rand(160, 320), r = rand(150, 230);
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), mm);
     m.position.set(x, h / 2, rand(-60, 60));
     m.rotation.y = rand(0, 3);
     mountains.add(m);
-    const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, h * 0.36, 6), cap);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, h * 0.36, 5), cap);
     c.position.set(x, h - h * 0.18 + 1, m.position.z);
     c.rotation.y = m.rotation.y;
     mountains.add(c);
@@ -255,8 +255,8 @@ const M = (c) => (typeof c === "number" ? mat(c) : c);
 function add(p, geo, m, x, y, z) { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); p.add(o); return o; }
 function box(p, w, h, d, c, x, y, z) { return add(p, cg("b" + w + "_" + h + "_" + d, () => new THREE.BoxGeometry(w, h, d)), M(c), x, y, z); }
 function ball(p, r, c, x, y, z, det) { return add(p, cg("s" + r + "_" + (det || 1), () => new THREE.IcosahedronGeometry(r, det || 1)), M(c), x, y, z); }
-function cyl(p, rt, rb, h, c, x, y, z, seg) { return add(p, cg("c" + rt + "_" + rb + "_" + h + "_" + (seg || 8), () => new THREE.CylinderGeometry(rt, rb, h, seg || 8)), M(c), x, y, z); }
-function cone(p, r, h, c, x, y, z, seg) { return add(p, cg("k" + r + "_" + h + "_" + (seg || 7), () => new THREE.ConeGeometry(r, h, seg || 7)), M(c), x, y, z); }
+function cyl(p, rt, rb, h, c, x, y, z, seg) { return add(p, cg("c" + rt + "_" + rb + "_" + h + "_" + (seg || 6), () => new THREE.CylinderGeometry(rt, rb, h, seg || 8)), M(c), x, y, z); }
+function cone(p, r, h, c, x, y, z, seg) { return add(p, cg("k" + r + "_" + h + "_" + (seg || 6), () => new THREE.ConeGeometry(r, h, seg || 7)), M(c), x, y, z); }
 const UP = new THREE.Vector3(0, 1, 0);
 function stick(p, a, b, r, c) {
   const A = new THREE.Vector3(a[0], a[1], a[2]), B = new THREE.Vector3(b[0], b[1], b[2]);
@@ -322,12 +322,12 @@ for (const s of [-1, 1]) {
 }
 
 // Instanced forest along both edges
-const EDGE_N = 150;
+const EDGE_N = 60;
 const edgeParts = [
-  { geo: new THREE.CylinderGeometry(0.2, 0.3, 1.4, 6), color: 0x5b3b24, y: 0.7 },
-  { geo: new THREE.ConeGeometry(1.7, 2.7, 7), color: 0x1f5a3a, y: 2.2 },
-  { geo: new THREE.ConeGeometry(1.25, 2.3, 7), color: 0x26693f, y: 3.45 },
-  { geo: new THREE.ConeGeometry(0.75, 1.5, 7), color: 0xf1f6ff, y: 4.55 },
+  { geo: new THREE.CylinderGeometry(0.2, 0.3, 1.4, 5), color: 0x5b3b24, y: 0.7 },
+  { geo: new THREE.ConeGeometry(1.7, 2.7, 6), color: 0x1f5a3a, y: 2.2 },
+  { geo: new THREE.ConeGeometry(1.25, 2.3, 6), color: 0x26693f, y: 3.45 },
+  { geo: new THREE.ConeGeometry(0.75, 1.5, 6), color: 0xf1f6ff, y: 4.55 },
 ].map((p) => {
   const m = new THREE.InstancedMesh(p.geo, mat(p.color), EDGE_N);
   m.frustumCulled = false; world.add(m); return Object.assign(p, { mesh: m });
@@ -345,13 +345,14 @@ const skier = (() => {
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
   const jacket = 0xe8402a, jacketDk = 0xb92d1c, pants = 0x22324c, skiC = 0x1e88ff, boot = 0x222222;
+  const sideG = {}, armG = {}, legs = [];
   for (const s of [-1, 1]) {
-    box(body, 0.13, 0.05, 1.7, skiC, s * 0.17, 0.03, -0.05);
-    const tip = box(body, 0.13, 0.05, 0.28, skiC, s * 0.17, 0.08, -1.0); tip.rotation.x = 0.45;
-    box(body, 0.16, 0.16, 0.3, boot, s * 0.17, 0.12, 0.02);
+    const sg = new THREE.Group(); sg.position.set(s * 0.17, 0.92, 0); body.add(sg); sideG[s] = sg;
+    box(sg, 0.13, 0.05, 1.7, skiC, 0, 0.03 - 0.92, -0.05);
+    const tip = box(sg, 0.13, 0.05, 0.28, skiC, 0, 0.08 - 0.92, -1.0); tip.rotation.x = 0.45;
+    box(sg, 0.16, 0.16, 0.3, boot, 0, 0.12 - 0.92, 0.02);
+    legs.push(limb(sg, 0, 0.15 - 0.92, 0, 0.17, -0.78, 0.2, pants));
   }
-  const legs = [];
-  for (const s of [-1, 1]) legs.push(limb(body, s * 0.17, 0.15, 0, 0.17, -0.78, 0.2, pants));
   const upper = new THREE.Group(); upper.position.y = 0.92; body.add(upper);
   box(upper, 0.44, 0.24, 0.3, pants, 0, 0, 0);
   const torso = new THREE.Group(); upper.add(torso); torso.rotation.x = -0.35;
@@ -362,15 +363,17 @@ const skier = (() => {
   box(torso, 0.3, 0.09, 0.08, glow(0xffa63d), 0, 0.84, -0.17);
   box(torso, 0.33, 0.05, 0.05, 0x111111, 0, 0.84, 0.15);
   for (const s of [-1, 1]) {
-    stick(torso, [s * 0.27, 0.6, 0], [s * 0.36, 0.22, -0.28], 0.065, jacket);
-    ball(torso, 0.07, 0x111111, s * 0.36, 0.2, -0.29, 0);
-    stick(torso, [s * 0.36, 0.22, -0.29], [s * 0.44, -0.75, 0.55], 0.018, 0xc8ced8);
-    cyl(torso, 0.07, 0.07, 0.015, 0x111111, s * 0.43, -0.62, 0.44, 8);
+    const ag = new THREE.Group(); ag.position.set(s * 0.27, 0.6, 0); torso.add(ag); armG[s] = ag;
+    const ox = s * 0.27, oy = 0.6;
+    stick(ag, [0, 0, 0], [s * 0.36 - ox, 0.22 - oy, -0.28], 0.065, jacket);
+    ball(ag, 0.07, 0x111111, s * 0.36 - ox, 0.2 - oy, -0.29, 0);
+    stick(ag, [s * 0.36 - ox, 0.22 - oy, -0.29], [s * 0.44 - ox, -0.75 - oy, 0.55], 0.018, 0xc8ced8);
+    cyl(ag, 0.07, 0.07, 0.015, 0x111111, s * 0.43 - ox, -0.62 - oy, 0.44, 6);
   }
   const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.55 }));
   shadow.scale.set(1.1, 1, 2.0);
   world.add(root); world.add(shadow);
-  return { root, body, legs, upper, torso, shadow };
+  return { root, body, legs, upper, torso, shadow, sideG, armG };
 })();
 
 // ---------------------------------------------------------------- obstacle models
@@ -392,18 +395,32 @@ function buildRock() {
 }
 function buildLog() {
   const g = new THREE.Group();
-  const l = cyl(g, 0.35, 0.35, 4, 0x6b4a2e, 0, 0.35, 0, 9); l.rotation.z = Math.PI / 2;
-  for (const s of [-1, 1]) { const e = cyl(g, 0.3, 0.3, 0.02, 0xc9a77a, s * 2.005, 0.35, 0, 9); e.rotation.z = Math.PI / 2; }
+  const l = cyl(g, 0.35, 0.35, 4, 0x6b4a2e, 0, 0.35, 0, 7); l.rotation.z = Math.PI / 2;
+  for (const s of [-1, 1]) { const e = cyl(g, 0.3, 0.3, 0.02, 0xc9a77a, s * 2.005, 0.35, 0, 7); e.rotation.z = Math.PI / 2; }
   box(g, 3.6, 0.1, 0.36, 0xf4f8ff, 0, 0.7, 0);
   g.rotation.y = rand(-0.15, 0.15);
   return g;
 }
+let kickerMat = null;
 function buildMogul() {
   const g = new THREE.Group();
-  const m = add(g, cg("mogul", () => new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI / 2)), mat(0xf2f7fd, true), 0, 0, 0);
-  m.scale.set(1.5, 0.55, 1.25);
+  const W = KINDS_MOGUL.rx, L = KINDS_MOGUL.rz, H = KINDS_MOGUL.h;
+  const geo = cg("kicker", () => {
+    const v = [[-W, 0, -L], [W, 0, -L], [W, 0, L], [-W, 0, L], [-W, H, L], [W, H, L]];
+    const A = v[0], B = v[1], C = v[2], D = v[3], E = v[4], F = v[5];
+    const tris = [A, B, F, A, F, E, D, C, F, D, F, E, A, E, D, B, C, F];
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute("position", new THREE.Float32BufferAttribute(tris.flat(), 3));
+    gg.computeVertexNormals();
+    return gg;
+  });
+  if (!kickerMat) kickerMat = new THREE.MeshLambertMaterial({ color: 0xeef4fc, flatShading: true, side: THREE.DoubleSide });
+  add(g, geo, kickerMat, 0, 0, 0);
+  const th = Math.atan2(H, 2 * L);
+  const lip = box(g, W * 2 - 0.2, 0.05, 0.4, glow(0xffa63d), 0, H - 0.03, L - 0.22); lip.rotation.x = -th;
   return g;
 }
+const KINDS_MOGUL = { rx: 1.7, rz: 2.6, h: 1.1 };
 function buildDeer() {
   const g = new THREE.Group(); const c = 0x9a6a3e, dk = 0x5e3d22;
   box(g, 1.3, 0.55, 0.5, c, 0, 1.1, 0); box(g, 0.2, 0.3, 0.44, 0xeee2cf, -0.62, 1.15, 0);
@@ -472,7 +489,7 @@ function buildPenguin() {
 }
 function buildSnowman() {
   const g = new THREE.Group(); const w = 0xfbfdff;
-  ball(g, 0.5, w, 0, 0.45, 0, 2); ball(g, 0.36, w, 0, 1.1, 0, 2); ball(g, 0.26, w, 0, 1.58, 0, 2);
+  ball(g, 0.5, w, 0, 0.45, 0, 1); ball(g, 0.36, w, 0, 1.1, 0, 1); ball(g, 0.26, w, 0, 1.58, 0, 1);
   const n = cone(g, 0.06, 0.32, 0xff7a1a, 0, 1.58, 0.36, 6); n.rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) {
     ball(g, 0.04, 0x111111, 0.1 * s, 1.66, 0.22, 0);
@@ -509,7 +526,7 @@ function buildPlow() {
   box(g, 2.0, 1.0, 3.4, y, 0, 0.95, -0.3); box(g, 1.8, 1.25, 1.4, y, 0, 2.0, 0.35);
   box(g, 1.6, 0.6, 0.05, 0x223344, 0, 2.2, 1.06); box(g, 0.05, 0.55, 1.0, 0x223344, 0.91, 2.2, 0.35); box(g, 0.05, 0.55, 1.0, 0x223344, -0.91, 2.2, 0.35);
   const light = box(g, 0.5, 0.18, 0.3, glow(0xff7a00), 0, 2.72, 0.35);
-  for (const s of [-1, 1]) { box(g, 0.25, 0.18, 0.05, glow(0xfff6c0), s * 0.7, 1.15, 1.42); for (const z of [-1.4, 0.9]) { const w = cyl(g, 0.45, 0.45, 0.36, 0x1a1a1a, s * 1.02, 0.45, z, 10); w.rotation.z = Math.PI / 2; } }
+  for (const s of [-1, 1]) { box(g, 0.25, 0.18, 0.05, glow(0xfff6c0), s * 0.7, 1.15, 1.42); for (const z of [-1.4, 0.9]) { const w = cyl(g, 0.45, 0.45, 0.36, 0x1a1a1a, s * 1.02, 0.45, z, 8); w.rotation.z = Math.PI / 2; } }
   const b = box(g, 3.6, 1.0, 0.18, 0x8d98a6, 0, 0.6, 1.95); b.rotation.x = -0.25;
   for (let i = 0; i < 6; i++) box(g, 3.4, 0.06, 0.06, 0xf6c400, 0, 0.3 + i * 0.13, 2.04 - i * 0.03);
   box(g, 3.2, 0.3, 0.5, 0xf4f8ff, 0, 0.2, 2.3);
@@ -593,7 +610,7 @@ function buildChupa() {
 }
 function buildNessie() {
   const g = new THREE.Group();
-  const pond = add(g, cg("pond", () => new THREE.CylinderGeometry(3.5, 3.5, 0.04, 20)), mat(0x9fd2ee, true), 0, 0.03, 0);
+  const pond = add(g, cg("pond", () => new THREE.CylinderGeometry(3.5, 3.5, 0.04, 12)), mat(0x9fd2ee, true), 0, 0.03, 0);
   for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; ball(g, rand(0.25, 0.45), 0xf4f8ff, Math.cos(a) * 3.6, 0.05, Math.sin(a) * 3.6, 0).scale.y = 0.5; }
   stick(g, [-2.2, 0.06, -0.8], [1.6, 0.06, 1.2], 0.02, 0xe8f6ff); stick(g, [-1, 0.06, 1.8], [1.2, 0.06, -2.2], 0.02, 0xe8f6ff);
   const neck = new THREE.Group(); g.add(neck); neck.position.y = -3.8;
@@ -614,19 +631,19 @@ const KINDS = {
   tree:    { label: "Tree", crash: ["Hugged a tree.", "That tree came out of nowhere. (It didn't.)"], rx: 0.75, rz: 0.75, h: 6, build: buildTree },
   rock:    { label: "Rock", crash: ["Found a rock. With your face."], rx: 0.95, rz: 0.8, h: 0.85, pts: 100, build: buildRock },
   log:     { label: "Log", crash: ["Tripped over a log."], rx: 2.0, rz: 0.4, h: 0.72, pts: 100, build: buildLog },
-  mogul:   { label: "Mogul", bump: true, rx: 1.35, rz: 1.1, h: 0.55, build: buildMogul, noShadow: true },
+  mogul:   { label: "Kicker", bump: true, rx: KINDS_MOGUL.rx, rz: KINDS_MOGUL.rz, h: KINDS_MOGUL.h, build: buildMogul, noShadow: true },
   deer:    { label: "Deer", crash: ["Oh deer."], rx: 0.85, rz: 0.35, h: 1.45, pts: 200, walk: [2.5, 4.5], flip: true, build: buildDeer },
   goat:    { label: "Mountain Goat", crash: ["Headbutted by a mountain goat."], rx: 0.7, rz: 0.3, h: 1.15, pts: 150, walk: [2, 3.5], flip: true, build: buildGoat },
   penguin: { label: "Penguin", crash: ["Bowled a penguin strike. They're fine. You're not."], rx: 0.3, rz: 0.3, h: 1.05, pts: 150, walk: [1.2, 1.8], flip: true, build: buildPenguin },
   bear:    { label: "Bear", crash: ["Mauled (affectionately) by a bear."], rx: 1.0, rz: 0.45, h: 1.45, pts: 250, walk: [1.2, 2.2], flip: true, build: buildBear },
-  moose:   { label: "Moose", crash: ["Moose: 1, Bro: 0."], rx: 1.25, rz: 0.45, h: 2.6, walk: [0.8, 1.6], flip: true, build: buildMoose },
+  moose:   { label: "Moose", crash: ["Moose: 1, Bro: 0."], rx: 1.25, rz: 0.45, h: 2.6, pts: 400, walk: [0.8, 1.6], flip: true, build: buildMoose },
   snowman: { label: "Snowman", crash: ["Taken out by a walking snowman. Somehow."], rx: 0.55, rz: 0.55, h: 1.85, pts: 300, walk: [0.8, 1.6], build: buildSnowman },
   couch:   { label: "Couch", crash: ["Sat on a couch at full speed."], rx: 1.3, rz: 0.5, h: 1.2, pts: 250, vd: [4, 7], build: buildCouch },
-  porta:   { label: "Porta-Potty", crash: ["Occupied. Very occupied."], rx: 0.68, rz: 0.68, h: 2.45, build: buildPorta },
-  plow:    { label: "Snowplow", crash: ["Plowed by a rogue snowplow."], rx: 1.8, rz: 2.3, h: 2.7, vd: [-10, -7], build: buildPlow, wide: true },
+  porta:   { label: "Porta-Potty", crash: ["Occupied. Very occupied."], rx: 0.68, rz: 0.68, h: 2.45, pts: 350, build: buildPorta },
+  plow:    { label: "Snowplow", crash: ["Plowed by a rogue snowplow."], rx: 1.8, rz: 2.3, h: 2.7, pts: 500, vd: [-10, -7], build: buildPlow, wide: true },
   piano:   { label: "Grand Piano", crash: ["Hit a runaway grand piano. Dramatic chord."], rx: 0.9, rz: 0.9, h: 1.3, pts: 300, vd: [2, 4], build: buildPiano },
-  bigfoot: { label: "Bigfoot", crash: ["Bigfoot is real, and he's solid."], rx: 0.6, rz: 0.45, h: 2.65, walk: [2.5, 3.5], flip: true, build: buildBigfoot },
-  yeti:    { label: "Yeti", crash: ["The Yeti wanted a hug."], rx: 0.85, rz: 0.55, h: 3.0, chase: true, build: buildYeti },
+  bigfoot: { label: "Bigfoot", crash: ["Bigfoot is real, and he's solid."], rx: 0.6, rz: 0.45, h: 2.65, pts: 600, walk: [2.5, 3.5], flip: true, build: buildBigfoot },
+  yeti:    { label: "Yeti", crash: ["The Yeti wanted a hug."], rx: 0.85, rz: 0.55, h: 3.0, pts: 700, chase: true, build: buildYeti },
   mothman: { label: "Mothman", crash: ["Mothman swooped. You did not."], rx: 1.0, rz: 0.5, h: 1.75, pts: 400, fly: true, build: buildMothman },
   jersey:  { label: "Jersey Devil", crash: ["The Jersey Devil got you. Fuhgeddaboudit."], rx: 0.6, rz: 0.35, h: 1.15, pts: 500, walk: [2.5, 4], flip: true, hop: true, build: buildJersey },
   chupa:   { label: "Chupacabra", crash: ["Chupacabra'd."], rx: 0.55, rz: 0.3, h: 0.95, pts: 400, walk: [6, 8.5], flip: true, build: buildChupa },
@@ -648,14 +665,18 @@ function pick(pool) {
 }
 
 // ---------------------------------------------------------------- game state
-const P = { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 0, air: false, airT: 0, spin: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0 };
+const P = { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 0, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, jumpDir: 0, maxY: 0, gy: 0 };
 let state = "start", prevState = "play", crashT = 0, overAt = 0, crashCause = "";
 let obs = [];
 let nextSpawn = 55;
 let curTier = 0;
 let best = 0;
 try { best = parseInt(localStorage.getItem("broski.best") || "0", 10) || 0; } catch (e) { best = 0; }
-const JUMP_V = 10, GRAV = 24, SPIN_T = 0.55;
+const JUMP_V = 10, GRAV = 24, SPIN_T = 0.5, EAGLE_T = 0.6;
+const RAMP_V = 8, BOOST_V = 11.6;           // kicker launch / boosted (lip-timed) jump
+const SPIN_PTS = 200, EAGLE_PTS = 100;
+const baseSpeed = (d) => 21 + Math.min(14, d / 150) + Math.max(0, (d - 2600) / 450);
+const sgn = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
 function spawnObstacle(id, x, d) {
   const k = KINDS[id];
@@ -675,7 +696,7 @@ function spawnObstacle(id, x, d) {
   return o;
 }
 function removeObstacle(o) { world.remove(o.mesh); if (o.shadow) world.remove(o.shadow); }
-function gapAt(d) { return Math.max(5.5, 15 - d / 220) * rand(0.75, 1.35); }
+function gapAt(d) { return Math.max(6, 17 - d / 220) * rand(0.75, 1.35); }
 function spawnRow(d) {
   const pool = TIERS[tierAt(d)].pool;
   const n = 1 + (Math.random() < Math.min(0.55, d / 3000) ? 1 : 0) + (Math.random() < Math.min(0.35, d / 6000) ? 1 : 0);
@@ -692,20 +713,28 @@ function spawnRow(d) {
       const cnt = 3 + Math.floor(Math.random() * 3);
       const first = spawnObstacle(id, x, d);
       for (let j = 1; j < cnt; j++) { const o = spawnObstacle(id, clamp(x - Math.sign(first.vx) * j * 0.95, -19, 19), d + rand(-0.3, 0.3)); o.vx = first.vx; }
-    } else spawnObstacle(id, x, d);
+    } else {
+      spawnObstacle(id, x, d);
+      if (id === "mogul" && tierAt(d) >= 1 && Math.random() < 0.45) {
+        const tp = tierAt(d);
+        const tall = pick(tp >= 3 ? { moose: 2, bigfoot: 2, porta: 1 } : tp === 2 ? { moose: 2, porta: 2 } : { moose: 1 });
+        const o = spawnObstacle(tall, x, d + KINDS_MOGUL.rz + baseSpeed(d) * 0.45);
+        o.vx = 0; o.vd = 0;
+      }
+    }
   }
 }
 function clearObstacles() { for (const o of obs) removeObstacle(o); obs = []; }
 
 // ---------------------------------------------------------------- particles
-const SNOW_N = isTouch ? 450 : 800;
+const SNOW_N = isTouch ? 300 : 500;
 const snowPos = new Float32Array(SNOW_N * 3);
 for (let i = 0; i < SNOW_N; i++) { snowPos[i * 3] = rand(-28, 28); snowPos[i * 3 + 1] = rand(0, 16); snowPos[i * 3 + 2] = rand(-70, 10); }
 const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 0.16, map: flakeTex, transparent: true, depthWrite: false, opacity: 0.9 }));
 snow.frustumCulled = false; world.add(snow);
 
-const SPRAY_N = 260;
+const SPRAY_N = 160;
 const sprayPos = new Float32Array(SPRAY_N * 3).fill(-999);
 const sprayVel = new Float32Array(SPRAY_N * 3);
 const sprayLife = new Float32Array(SPRAY_N);
@@ -763,10 +792,41 @@ function updateTrail() {
 let audioCtx = null, master = null, windGain = null, windFilter = null, noiseBuf = null;
 let muted = false;
 try { muted = localStorage.getItem("broski.muted") === "1"; } catch (e) {}
+let silentUnlockEl = null, silentBuffer = null;
+function silentWavUrl() {
+  const rate = 8000, bytes = rate * 2;
+  const buf = new ArrayBuffer(44 + bytes);
+  const v = new DataView(buf);
+  const write = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  write(0, "RIFF"); v.setUint32(4, 36 + bytes, true); write(8, "WAVE"); write(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  write(36, "data"); v.setUint32(40, bytes, true);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+// Playing a looping silent <audio> element inside a user gesture makes iOS treat Web Audio as media playback,
+// so sound plays even with the Ring/Silent switch on.
+function getSilentUnlockEl() {
+  if (silentUnlockEl) return silentUnlockEl;
+  const a = document.createElement("audio");
+  a.setAttribute("playsinline", ""); a.setAttribute("webkit-playsinline", "");
+  a.preload = "auto"; a.loop = true; a.volume = 1; a.src = silentWavUrl();
+  a.setAttribute("aria-hidden", "true");
+  a.style.cssText = "position:absolute;width:0;height:0;opacity:0;pointer-events:none;";
+  document.body.appendChild(a);
+  silentUnlockEl = a;
+  return a;
+}
+function playSilentBuffer(ctx) {
+  if (!ctx) return;
+  try {
+    if (!silentBuffer) silentBuffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+    const src = ctx.createBufferSource(); src.buffer = silentBuffer; src.connect(ctx.destination); src.start(0);
+  } catch (e) { /* ignore */ }
+}
 function unlockAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  if (!audioCtx) {
+  if (AC && !audioCtx) {
     try {
       audioCtx = new AC();
       master = audioCtx.createGain(); master.gain.value = muted ? 0 : 0.6; master.connect(audioCtx.destination);
@@ -777,11 +837,25 @@ function unlockAudio() {
       windFilter = audioCtx.createBiquadFilter(); windFilter.type = "bandpass"; windFilter.frequency.value = 500; windFilter.Q.value = 0.6;
       windGain = audioCtx.createGain(); windGain.gain.value = 0;
       src.connect(windFilter); windFilter.connect(windGain); windGain.connect(master); src.start();
-    } catch (e) { audioCtx = null; return; }
+    } catch (e) { audioCtx = null; }
   }
-  if (audioCtx.state !== "running") { const p = audioCtx.resume(); if (p && p.catch) p.catch(() => {}); }
+  if (audioCtx && audioCtx.state !== "running") { const p = audioCtx.resume(); if (p && p.catch) p.catch(() => {}); }
+  playSilentBuffer(audioCtx);
+  try { const play = getSilentUnlockEl().play(); if (play && play.catch) play.catch(() => {}); } catch (e) { /* ignore */ }
 }
-for (const ev of ["touchstart", "touchend", "pointerdown", "keydown", "click"]) document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+function resumeAudioIfNeeded() {
+  if (!audioCtx) return;
+  if (audioCtx.state !== "running") { const p = audioCtx.resume(); if (p && p.catch) p.catch(() => {}); }
+  playSilentBuffer(audioCtx);
+  if (silentUnlockEl) { const play = silentUnlockEl.play(); if (play && play.catch) play.catch(() => {}); }
+}
+{
+  const opts = { capture: true, passive: true };
+  for (const ev of ["touchstart", "touchend", "pointerdown", "pointerup", "keydown", "click"]) document.addEventListener(ev, unlockAudio, opts);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") resumeAudioIfNeeded(); });
+  window.addEventListener("pageshow", resumeAudioIfNeeded);
+  window.addEventListener("focus", resumeAudioIfNeeded);
+}
 function tone(freq, dur, type, vol, slideTo, delay) {
   if (!audioCtx || muted) return;
   const t0 = audioCtx.currentTime + (delay || 0);
@@ -939,7 +1013,7 @@ function startGame() {
   unlockAudio();
   requestFs();
   clearObstacles();
-  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 10, air: false, airT: 0, spin: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0 });
+  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 16, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, jumpDir: 0, maxY: 0, gy: 0 });
   nextSpawn = 55; curTier = 0; trail.length = 0; lastHud = "";
   for (const e of edgeTrees) e.d = rand(-30, 400);
   resetSkierPose();
@@ -955,7 +1029,7 @@ function togglePause() {
 function crash(msg) {
   if (state !== "play") return;
   state = "crash"; crashT = 0; crashCause = msg;
-  P.spin = null; shake = 0.6;
+  P.spin = null; P.eagle = null; shake = 0.6;
   sfx.crash();
   emit(P.x, 0.4, 0, 0, 4, -4, 3, 70);
   popup("WIPEOUT!", "warn big");
@@ -976,31 +1050,57 @@ $("startBest").textContent = best ? "Best: " + fmt(best) : "";
 
 function jumpPress() {
   if (!P.air) {
-    P.air = true; P.vy = JUMP_V; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0;
-    sfx.jump(); emit(P.x, 0.1, 0.4, 0, 2, 2, 1.5, 12);
-  } else if (!P.spin) {
-    const s = steerInput();
-    if (Math.abs(s) > 0.3) { P.spin = { t: 0, dir: s > 0 ? -1 : 1 }; sfx.whoosh(); }
+    const frac = P.onRamp ? clamp(P.y / KINDS_MOGUL.h, 0, 1) : 0;
+    P.air = true; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; P.maxY = P.y;
+    P.jumpDir = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : 0;
+    P.fromRamp = false; P.boosted = false;
+    if (P.onRamp && frac >= 0.5) { P.vy = BOOST_V; P.boosted = true; boostFx(); }
+    else P.vy = JUMP_V;
+    sfx.jump(); emit(P.x, P.y + 0.1, 0.4, 0, 2, 2, 1.5, 12);
+  } else if (P.fromRamp && !P.boosted && P.airT < 0.16) {
+    P.vy = BOOST_V; P.boosted = true; boostFx();
+  } else if (!P.spin && !P.eagle) {
+    if (P.jumpDir === 0) { P.eagle = { t: 0 }; sfx.whoosh(); }
+    else {
+      const d = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : P.jumpDir;
+      P.spin = { t: 0, dir: d > 0 ? -1 : 1 }; sfx.whoosh();
+    }
   }
 }
+function boostFx() { popup("KICKER BOOST!", "big"); sfx.bonus(); emit(P.x, P.y, 0.3, 0, 3, 3, 2, 22); }
 function finishSpin() {
   P.spin = null; P.spinsThisAir++; P.spins++;
   const n = P.spinsThisAir;
   const name = n === 1 ? "360!" : n * 360 + "!";
-  P.bonus += 500 * n;
-  popup(name + " +" + 500 * n, "big");
+  P.bonus += SPIN_PTS * n;
+  popup(name + " +" + SPIN_PTS * n, "big");
   sfx.spin();
 }
-function land() {
-  P.y = 0; P.vy = 0; P.air = false;
-  if (P.spin) {
-    const prog = P.spin.t / SPIN_T;
-    if (prog >= 0.6) finishSpin();
-    else { crash("Botched the 360. Landed sideways."); return; }
+function finishEagle() {
+  P.eagle = null; P.spins++;
+  P.bonus += EAGLE_PTS;
+  popup("Spread eagle! +" + EAGLE_PTS, "big");
+  sfx.spin();
+}
+function groundAt() {
+  let g = 0;
+  for (let i = 0; i < obs.length; i++) {
+    const o = obs[i];
+    if (!o.k.bump) continue;
+    const dz = o.d - P.d, L = o.k.rz;
+    if (dz < -L || dz > L || Math.abs(o.x - P.x) > o.k.rx) continue;
+    g = Math.max(g, o.k.h * (L - dz) / (2 * L));
   }
+  return g;
+}
+function land(g) {
+  P.y = g; P.vy = 0; P.air = false; P.onRamp = g > 0.02; P.fromRamp = false;
+  // Forgiving tricks: a trick that's at least ~40% done snaps to complete; less than that just cancels. No crash.
+  if (P.spin) { if (P.spin.t / SPIN_T >= 0.4) finishSpin(); else { P.spin = null; popup("Too late!", "small"); } }
+  if (P.eagle) { if (P.eagle.t / EAGLE_T >= 0.4) finishEagle(); else P.eagle = null; }
   sfx.land(); emit(P.x, 0.1, 0.2, 0, 2.5, 2, 2, 18); shake = Math.max(shake, 0.12);
   if (P.airCombo >= 2) award(250 * P.airCombo, "COMBO x" + P.airCombo, "good");
-  if (P.airT > 1.25) award(150, "Big air!", "small");
+  if (P.airT > 1.25 || P.maxY > 3.2) award(150, "Big air!", "small");
 }
 
 // ---------------------------------------------------------------- update
@@ -1009,7 +1109,7 @@ function update(dt) {
   const playing = state === "play";
   const steer = playing ? steerInput() : 0;
   const tuck = playing && tuckInput(), brake = playing && brakeInput();
-  const base = 15 + Math.min(17, P.d / 140) + Math.max(0, (P.d - 2600) / 400);
+  const base = baseSpeed(P.d);
   let worldShift = 0;
 
   if (playing) {
@@ -1021,10 +1121,22 @@ function update(dt) {
     if (P.x > 19.5) { P.x = 19.5; P.vx = 0; } else if (P.x < -19.5) { P.x = -19.5; P.vx = 0; }
     worldShift = P.speed * dt;
     P.d += worldShift;
+    const g = groundAt();
+    P.gy = g;
+    if (!P.air) {
+      if (P.onRamp && P.y > g + 0.05 && P.y > 0.25) {   // ran off the lip of a kicker
+        P.air = true; P.vy = RAMP_V; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; P.maxY = P.y;
+        P.fromRamp = true; P.boosted = false; P.jumpDir = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : 0;
+        sfx.jump(); emit(P.x, P.y, 0.4, 0, 2, 2, 1.5, 12);
+        if (!P.sawKickerTip) { P.sawKickerTip = true; popup("Tap jump at the lip for a BOOST", "small"); }
+      } else { P.y = g; P.onRamp = g > 0.02; }
+    }
     if (P.air) {
       P.airT += dt; P.vy -= GRAV * dt; P.y += P.vy * dt;
+      if (P.y > P.maxY) P.maxY = P.y;
       if (P.spin) { P.spin.t += dt; if (P.spin.t >= SPIN_T) finishSpin(); }
-      if (P.y <= 0) land();
+      if (P.eagle) { P.eagle.t += dt; if (P.eagle.t >= EAGLE_T) finishEagle(); }
+      if (P.vy <= 0 && P.y <= g) land(g);
     }
     const t = tierAt(P.d);
     if (t !== curTier) { curTier = t; banner(TIERS[t].name, TIERS[t].sub); sfx.tier(); }
@@ -1106,17 +1218,16 @@ function update(dt) {
       const dx = Math.abs(o.x - P.x);
       const lat = dx < k.rx + 0.32;
       if (crossing && lat && o.h > 0) {
-        if (k.bump) {
-          if (!P.air) { P.air = true; P.vy = 7; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; emit(P.x, 0.3, 0, 0, 2, 2, 1.5, 10); }
-        } else {
+        if (!k.bump) {
           const bottom = o.y, top = o.y + o.h;
           if (P.y < top - 0.02 && P.y + 1.7 > bottom) { crash(k.crash[Math.floor(Math.random() * k.crash.length)]); }
+          else if (P.air && P.y >= top - 0.02) o.cleared = true;
         }
       }
       if (!o.passed && dz < -Rz && state === "play") {
         o.passed = true;
         if (!k.bump && dx < k.rx + 0.6) {
-          if (P.air && k.pts && P.y >= o.y + o.h - 0.05 && o.h > 0) {
+          if (o.cleared && k.pts && o.h > 0) {
             P.airCombo++; P.jumps++;
             award(k.pts * (1 + Math.min(2, Math.floor(P.d / 1500))), "Cleared the " + k.label + "!", "good"); sfx.bonus();
           } else if (k.fly && o.y > 1.7) {
@@ -1174,7 +1285,8 @@ function animateSkier(dt, steer, tuck, brake) {
   const r = skier.root, b = skier.body;
   r.position.set(P.x, P.y, 0);
   skier.shadow.position.set(P.x, 0.02, 0);
-  const sf = 1 / (1 + P.y * 0.4);
+  skier.shadow.position.y = P.gy + 0.03;
+  const sf = 1 / (1 + Math.max(0, P.y - P.gy) * 0.4);
   skier.shadow.scale.set(1.1 * sf, 1, 2.0 * sf);
   skier.shadow.material.opacity = 0.55 * sf;
   if (state === "crash" || state === "over") {
@@ -1182,7 +1294,7 @@ function animateSkier(dt, steer, tuck, brake) {
     else { r.rotation.x = lerp(r.rotation.x, -Math.PI / 2 - TAU * Math.round(r.rotation.x / TAU), dt * 4); r.rotation.z = lerp(r.rotation.z, 0, dt * 4); r.position.y = 0.2; }
     return;
   }
-  const targetCrouch = tuck ? 1 : P.air ? 0.45 : brake ? 0.25 : 0;
+  const targetCrouch = P.eagle ? 0 : tuck ? 1 : P.air ? 0.45 : brake ? 0.25 : 0;
   P.crouch = lerp(P.crouch, targetCrouch, Math.min(1, dt * 10));
   skier.legs.forEach((l) => { l.scale.y = 1 - P.crouch * 0.38; l.rotation.x = P.crouch * 0.35; });
   skier.upper.position.y = 0.92 - P.crouch * 0.33;
@@ -1195,7 +1307,14 @@ function animateSkier(dt, steer, tuck, brake) {
     yaw += P.spin.dir * TAU * (1 - Math.pow(1 - t, 1.6));
     b.rotation.y = yaw;
   } else {
-    b.rotation.y = lerp(b.rotation.y % TAU, yaw, Math.min(1, dt * 10));
+    let ry = b.rotation.y % TAU; if (ry > Math.PI) ry -= TAU; else if (ry < -Math.PI) ry += TAU;
+    b.rotation.y = lerp(ry, yaw, Math.min(1, dt * 10));
+  }
+  let eg = 0;
+  if (P.eagle) { const e = clamp(P.eagle.t / EAGLE_T, 0, 1); eg = Math.min(1, e * 6, (1 - e) * 6); }
+  for (const sd of [-1, 1]) {
+    skier.sideG[sd].rotation.z = lerp(skier.sideG[sd].rotation.z, sd * 0.7 * eg, Math.min(1, dt * 20));
+    skier.armG[sd].rotation.z = lerp(skier.armG[sd].rotation.z, sd * 1.95 * eg, Math.min(1, dt * 20));
   }
   b.rotation.x = P.air ? lerp(b.rotation.x, clamp(P.vy * -0.02, -0.2, 0.2), dt * 6) : lerp(b.rotation.x, 0, dt * 8);
 }
@@ -1239,7 +1358,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // Test hook (used by automated checks)
-window.__broski = { get state() { return state; }, P, get obstacles() { return obs.length; }, version: GAME_VERSION, spawn: (id, x, ahead) => spawnObstacle(id, x, P.d + ahead), warp: (d) => { clearObstacles(); P.d = d; nextSpawn = d + 40; trail.length = 0; } };
+window.__broski = { get state() { return state; }, P, get obstacles() { return obs.length; }, version: GAME_VERSION, spawn: (id, x, ahead) => spawnObstacle(id, x, P.d + ahead), quiet: () => { clearObstacles(); nextSpawn = 1e9; }, warp: (d) => { clearObstacles(); P.d = d; nextSpawn = d + 40; trail.length = 0; } };
   </script>
 </body>
 </html>
