@@ -164,7 +164,7 @@
 import * as THREE from "three";
 window.__broskiStarted = true;
 
-const GAME_VERSION = 4;
+const GAME_VERSION = 5;
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -386,7 +386,7 @@ function buildTree() {
   cyl(g, 0.2, 0.28, 1.2, 0x5b3b24, 0, 0.6, 0, 6);
   cone(g, 1.6, 2.6, 0x1f5a3a, 0, 2.2, 0); cone(g, 1.2, 2.2, 0x26693f, 0, 3.4, 0);
   cone(g, 0.8, 1.7, 0x2b7547, 0, 4.4, 0); cone(g, 0.5, 0.9, 0xf4f8ff, 0, 5.1, 0);
-  g.scale.setScalar(rand(0.9, 1.2)); g.rotation.y = rand(0, 3);
+  g.scale.setScalar(rand(0.85, 1.0)); g.rotation.y = rand(0, 3);
   return g;
 }
 function buildRock() {
@@ -426,6 +426,43 @@ function buildMogul() {
   return g;
 }
 const KINDS_MOGUL = { rx: 1.7, rz: 2.6, h: 1.1 };
+const KINDS_TALL = { rx: 1.9, rz: 3.2, h: 2.6 };
+const TREE_H = 4.6;
+let tallMat = null;
+function buildTallRamp() {
+  const g = new THREE.Group();
+  const W = KINDS_TALL.rx, L = KINDS_TALL.rz, H = KINDS_TALL.h;
+  const geo = cg("tallramp", () => {
+    const v = [[-W, 0, -L], [W, 0, -L], [W, 0, L], [-W, 0, L], [-W, H, -L], [W, H, -L]];
+    const A = v[0], B = v[1], C = v[2], D = v[3], E = v[4], F = v[5];
+    const tris = [A, B, F, A, F, E, D, C, F, D, F, E, A, E, D, B, C, F];
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute("position", new THREE.Float32BufferAttribute(tris.flat(), 3));
+    gg.computeVertexNormals();
+    return gg;
+  });
+  if (!tallMat) tallMat = new THREE.MeshLambertMaterial({ color: 0xdfe9fb, flatShading: true, side: THREE.DoubleSide });
+  add(g, geo, tallMat, 0, 0, 0);
+  // hazard stripes on the ramp face
+  const th = Math.atan2(H, 2 * L), slope = Math.hypot(H, 2 * L);
+  for (let i = 0; i < 3; i++) {
+    const f = 0.25 + i * 0.25;
+    const st = box(g, W * 2 - 0.1, 0.04, 0.45, i % 2 ? 0x222a3a : 0xff4f8b, 0, H * (1 - f) + 0.03, -L + 2 * L * f);
+    st.rotation.x = -th;
+  }
+  const lip = box(g, W * 2 - 0.1, 0.08, 0.5, glow(0xff3fa4), 0, H - 0.02, -L + 0.26); lip.rotation.x = th;
+  // side walls to make it look like a big jump
+  for (const sd of [-1, 1]) {
+    const wgeo = cg("tallside", () => {
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, L, 0, 0, -L, 0, H, -L], 3));
+      gg.computeVertexNormals();
+      return gg;
+    });
+    const side = add(g, wgeo, tallMat, sd * W, 0, 0);
+  }
+  return g;
+}
 function buildDeer() {
   const g = new THREE.Group(); const c = 0x9a6a3e, dk = 0x5e3d22;
   box(g, 1.3, 0.55, 0.5, c, 0, 1.1, 0); box(g, 0.2, 0.3, 0.44, 0xeee2cf, -0.62, 1.15, 0);
@@ -633,10 +670,11 @@ function buildNessie() {
 
 // ---------------------------------------------------------------- obstacle kinds & tiers
 const KINDS = {
-  tree:    { label: "Tree", crash: ["Hugged a tree.", "That tree came out of nowhere. (It didn't.)"], rx: 0.75, rz: 0.75, h: 6, build: buildTree },
+  tree:    { label: "Tree", crash: ["Hugged a tree.", "That tree came out of nowhere. (It didn't.)"], rx: 0.75, rz: 0.75, h: TREE_H, pts: 150, build: buildTree },
   rock:    { label: "Rock", crash: ["Found a rock. With your face."], rx: 0.95, rz: 0.8, h: 0.85, pts: 100, build: buildRock },
   log:     { label: "Log", crash: ["Tripped over a log."], rx: 2.0, rz: 0.4, h: 0.72, pts: 100, build: buildLog },
   mogul:   { label: "Kicker", bump: true, rx: KINDS_MOGUL.rx, rz: KINDS_MOGUL.rz, h: KINDS_MOGUL.h, build: buildMogul, noShadow: true },
+  tallramp: { label: "Tall Ramp", bump: true, tall: true, rx: KINDS_TALL.rx, rz: KINDS_TALL.rz, h: KINDS_TALL.h, build: buildTallRamp, noShadow: true },
   deer:    { label: "Deer", crash: ["Oh deer."], rx: 0.85, rz: 0.35, h: 1.45, pts: 200, walk: [2.5, 4.5], flip: true, build: buildDeer },
   goat:    { label: "Mountain Goat", crash: ["Headbutted by a mountain goat."], rx: 0.7, rz: 0.3, h: 1.15, pts: 150, walk: [2, 3.5], flip: true, build: buildGoat },
   penguin: { label: "Penguin", crash: ["Bowled a penguin strike. They're fine. You're not."], rx: 0.3, rz: 0.3, h: 1.05, pts: 150, walk: [1.2, 1.8], flip: true, build: buildPenguin },
@@ -657,9 +695,9 @@ const KINDS = {
 const TIERS = [
   { at: 0,    name: "Bunny Hill",        sub: "Trees, rocks & moguls", pool: { tree: 5, rock: 3, mogul: 3, log: 2 } },
   { at: 350,  name: "Wildlife Crossing", sub: "Deer, goats, bears, moose... penguins?", pool: { tree: 3, rock: 1.5, mogul: 2, log: 1, deer: 3, goat: 2, penguin: 2, bear: 2, moose: 1.5 } },
-  { at: 900,  name: "Ridiculous Run",    sub: "Walking snowmen, couches, porta-potties & rogue snowplows", pool: { tree: 2, mogul: 2, deer: 1, penguin: 1, snowman: 3, couch: 2.5, porta: 2, plow: 1.5, piano: 2 } },
-  { at: 1600, name: "Cryptid Country",   sub: "Bigfoot, Yeti, Mothman, Jersey Devil, Chupacabra & Nessie", pool: { tree: 1.5, mogul: 2, snowman: 1, couch: 1, plow: 1, bigfoot: 2.5, yeti: 2, mothman: 2, jersey: 2, chupa: 2, nessie: 1.3 } },
-  { at: 2600, name: "Cryptid Apocalypse", sub: "Good luck, bro", pool: { tree: 1, mogul: 2, plow: 1.5, porta: 1, piano: 1, moose: 1, bigfoot: 2.5, yeti: 2.5, mothman: 2.5, jersey: 2.5, chupa: 2.5, nessie: 1.6 } },
+  { at: 900,  name: "Ridiculous Run",    sub: "Walking snowmen, couches, porta-potties & rogue snowplows", pool: { tree: 2, mogul: 2, tallramp: 0.9, deer: 1, penguin: 1, snowman: 3, couch: 2.5, porta: 2, plow: 1.5, piano: 2 } },
+  { at: 1600, name: "Cryptid Country",   sub: "Bigfoot, Yeti, Mothman, Jersey Devil, Chupacabra & Nessie", pool: { tree: 1.5, mogul: 2, tallramp: 1.1, snowman: 1, couch: 1, plow: 1, bigfoot: 2.5, yeti: 2, mothman: 2, jersey: 2, chupa: 2, nessie: 1.3 } },
+  { at: 2600, name: "Cryptid Apocalypse", sub: "Good luck, bro", pool: { tree: 1, mogul: 2, tallramp: 1.2, plow: 1.5, porta: 1, piano: 1, moose: 1, bigfoot: 2.5, yeti: 2.5, mothman: 2.5, jersey: 2.5, chupa: 2.5, nessie: 1.6 } },
 ];
 function tierAt(d) { let t = 0; for (let i = 0; i < TIERS.length; i++) if (d >= TIERS[i].at) t = i; return t; }
 function pick(pool) {
@@ -670,7 +708,7 @@ function pick(pool) {
 }
 
 // ---------------------------------------------------------------- game state
-const P = { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 0, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, launchBoosted: false, chain: 0, boostGroundT: -9, jumpDir: 0, maxY: 0, gy: 0 };
+const P = { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 0, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, launchBoosted: false, chain: 0, boostGroundT: -9, rampRef: null, jumpDir: 0, maxY: 0, gy: 0, airClears: 0, airClearPts: 0, airClearList: [] };
 let state = "start", prevState = "play", crashT = 0, overAt = 0, crashCause = "";
 let obs = [];
 let nextSpawn = 55, nextRowMin = 0;
@@ -698,12 +736,28 @@ $("game-version").textContent = "v" + GAME_VERSION;
 const JUMP_V = 10, GRAV = 24, SPIN_T = 0.5, EAGLE_T = 0.6;
 const RAMP_V = 8, BOOST_V = 11.6;           // kicker launch / boosted (lip-timed) jump
 const SPIN_PTS = 200, EAGLE_PTS = 100;
-const CHAIN_PTS = 300, CHAIN_WINDOW = 0.35;   // chain link points x (links - 1); boost on a ramp within 0.35 s of landing there
+const CHAIN_PTS = 300, CHAIN_WINDOW = 0.35;
+const TALL_V = 15.2, UPRIGHTS_PTS = 400;   // chain link points x (links - 1); boost on a ramp within 0.35 s of landing there
 const baseSpeed = (d) => 21 + Math.min(14, d / 150) + Math.max(0, (d - 2600) / 450);
 const sgn = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
+const placed = [];   // footprints of things spawned in this generation pass, to keep ramps clear
+function overlapsPlaced(x, d, rx, rz, rampsOnly) {
+  for (const p of placed) {
+    if (rampsOnly && !p.ramp) continue;
+    if (Math.abs(p.x - x) < p.rx + rx + 0.6 && Math.abs(p.d - d) < p.rz + rz + 0.8) return true;
+  }
+  return false;
+}
 function spawnObstacle(id, x, d) {
   const k = KINDS[id];
+  if (k.bump) {
+    // shift sideways if this ramp would overlap something already placed
+    for (let tries = 0; tries < 6 && overlapsPlaced(x, d, k.rx, k.rz, false); tries++) x = clamp(x + (x > 0 ? -5 : 5), -17, 17);
+  } else if (id !== "nessie" && overlapsPlaced(x, d, k.rx, k.rz, true)) {
+    return null;   // would intersect a ramp
+  }
+  placed.push({ x, d, rx: k.rx, rz: k.rz, ramp: !!k.bump });
   const mesh = k.build();
   world.add(mesh);
   const o = { id, k, mesh, x, d, y: 0, vx: 0, vd: 0, h: k.h, t: rand(0, 10), phase: rand(0, TAU), passed: false, prevDz: d - P.d, shadow: null, up: 0, honked: false };
@@ -719,8 +773,46 @@ function spawnObstacle(id, x, d) {
   obs.push(o);
   return o;
 }
+function rampHit(o, x, d, pad) {
+  for (let i = 0; i < obs.length; i++) {
+    const r = obs[i];
+    if (!r.k.bump) continue;
+    if (Math.abs(r.x - x) < r.k.rx + o.k.rx + pad && Math.abs(r.d - d) < r.k.rz + o.k.rz + pad) return r;
+  }
+  return null;
+}
+function avoidRamps(o, dt) {
+  const look = 0.6;
+  const r = rampHit(o, o.x + o.vx * look, o.d + o.vd * look, 0.5);
+  if (!r) { o.avoiding = false; return; }
+  if (o.vx !== 0) {
+    // walking across: turn back if the ramp is ahead in the walking direction
+    const toward = Math.sign(r.x - o.x) === Math.sign(o.vx) || Math.abs(r.x - o.x) < 0.3;
+    if (toward && !o.avoiding) { o.vx = -o.vx; o.avoiding = true; }
+  }
+  if (o.vd !== 0) {
+    // moving along the slope (couch, piano, plow): slide sideways around the ramp
+    const side = o.x >= r.x ? 1 : -1;
+    o.x += side * 4 * dt;
+  }
+}
+function pushOutOfRamps(o) {
+  const r = rampHit(o, o.x, o.d, 0.05);
+  if (!r) return;
+  const px = r.k.rx + o.k.rx + 0.05 - Math.abs(o.x - r.x);
+  const pz = r.k.rz + o.k.rz + 0.05 - Math.abs(o.d - r.d);
+  if (px < pz) { const side = o.x >= r.x ? 1 : -1; o.x = r.x + side * (r.k.rx + o.k.rx + 0.06); if (o.vx !== 0 && Math.sign(o.vx) !== side) o.vx = -o.vx; }
+  else { o.d = r.d + (o.d >= r.d ? 1 : -1) * (r.k.rz + o.k.rz + 0.06); }
+}
 function removeObstacle(o) { world.remove(o.mesh); if (o.shadow) world.remove(o.shadow); }
 function gapAt(d) { return Math.max(6, 17 - d / 220) * rand(0.75, 1.35); }
+function spawnGoal(x, d, airborne) {
+  // Two trees close together: fly between them while airborne for "Through the uprights".
+  const gap = 3.3;
+  x = clamp(x, -19.5 + gap / 2 + 0.8, 19.5 - gap / 2 - 0.8);
+  const a = spawnObstacle("tree", x - gap / 2, d), b = spawnObstacle("tree", x + gap / 2, d);
+  if (a && b) { a.goal = b; b.goal = a; a.goalAir = airborne; }
+}
 function spawnRow(d) {
   const pool = TIERS[tierAt(d)].pool;
   const n = 1 + (Math.random() < Math.min(0.55, d / 3000) ? 1 : 0) + (Math.random() < Math.min(0.35, d / 6000) ? 1 : 0);
@@ -733,19 +825,41 @@ function spawnRow(d) {
     }
     used.push(x);
     const id = pick(pool);
-    if (id === "penguin") {
+    if (id !== "mogul" && id !== "tallramp" && tierAt(d) >= 1 && Math.random() < 0.12 && !overlapsPlaced(x, d, 3, 1, false)) {
+      spawnGoal(x, d, false);
+    } else if (id === "penguin") {
       const cnt = 3 + Math.floor(Math.random() * 3);
       const first = spawnObstacle(id, x, d);
       for (let j = 1; j < cnt; j++) { const o = spawnObstacle(id, clamp(x - Math.sign(first.vx) * j * 0.95, -19, 19), d + rand(-0.3, 0.3)); o.vx = first.vx; }
-    } else if (id === "mogul" && Math.random() < 0.4) {
-      // Ramp series: 2-3 kickers in a line, spaced so a boosted launch can reach the next one
-      const cnt = Math.random() < 0.3 ? 3 : 2;
+    } else if (id === "mogul" && Math.random() < 0.65) {
+      // Ramp series: kickers in a line, spaced so a boosted launch can reach the next one. Later tiers get longer lines.
+      const tp = tierAt(d);
+      let cnt = 2;
+      const r = Math.random();
+      if (tp === 0) cnt = r < 0.25 ? 3 : 2;
+      else if (tp <= 2) cnt = r < 0.35 ? 3 : 2;
+      else cnt = r < 0.25 ? 5 : r < 0.55 ? 4 : r < 0.8 ? 3 : 2;
       let dd = d;
       for (let j = 0; j < cnt; j++) {
         spawnObstacle("mogul", x, dd);
-        dd += baseSpeed(dd) * rand(1.0, 1.25);
+        dd += baseSpeed(dd) * rand(1.0, 1.2);
       }
       nextRowMin = dd + 6;
+    } else if (id === "tallramp") {
+      spawnObstacle("tallramp", x, d);
+      // something to clear: a tree line, a goalpost pair, or a big creature
+      const r = Math.random();
+      const land = d + KINDS_TALL.rz + baseSpeed(d) * 0.7;
+      if (r < 0.4) {
+        for (let j = -2; j <= 2; j++) spawnObstacle("tree", clamp(x + j * 3.4, -19.5, 19.5), land + Math.abs(j) * 0.6);
+      } else if (r < 0.75) {
+        spawnGoal(x, land, true);
+      } else {
+        const tp = tierAt(d);
+        const o = spawnObstacle(tp >= 3 ? (Math.random() < 0.5 ? "bigfoot" : "yeti") : "moose", x, land);
+        if (o) { o.vx = 0; o.vd = 0; }
+      }
+      nextRowMin = land + 14;
     } else {
       spawnObstacle(id, x, d);
       if (id === "mogul" && tierAt(d) >= 1 && Math.random() < 0.45) {
@@ -1054,7 +1168,7 @@ function startGame() {
   unlockAudio();
   requestFs();
   clearObstacles();
-  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 16, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, launchBoosted: false, chain: 0, boostGroundT: -9, jumpDir: 0, maxY: 0, gy: 0 });
+  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, d: 0, speed: 16, air: false, airT: 0, spin: null, eagle: null, spinsThisAir: 0, airCombo: 0, bonus: 0, jumps: 0, spins: 0, crouch: 0, onRamp: false, fromRamp: false, boosted: false, launchBoosted: false, chain: 0, boostGroundT: -9, rampRef: null, jumpDir: 0, maxY: 0, gy: 0, airClears: 0, airClearPts: 0, airClearList: [] });
   nextSpawn = 55; curTier = 0; trail.length = 0; lastHud = "";
   for (const e of edgeTrees) e.d = rand(-30, 400);
   resetSkierPose();
@@ -1092,17 +1206,19 @@ $("startBest").textContent = best ? "Best: " + fmt(best) : "";
 
 function jumpPress() {
   if (!P.air) {
-    const frac = P.onRamp ? clamp(P.y / KINDS_MOGUL.h, 0, 1) : 0;
+    const ramp = P.onRamp ? (rampUnder() || P.rampRef) : null;
+    const frac = P.onRamp ? clamp(P.y / (ramp ? ramp.k.h : KINDS_MOGUL.h), 0, 1) : 0;
     P.air = true; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; P.maxY = P.y;
+    P.airClears = 0; P.airClearPts = 0;
     P.jumpDir = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : 0;
     P.fromRamp = false; P.boosted = false;
     P.launchBoosted = false;
-    if (P.onRamp && frac >= 0.5) { P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch(); }
-    else if (P.onRamp && perfT - P.boostGroundT < CHAIN_WINDOW) { P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch(); }
+    if (P.onRamp && frac >= 0.5) { P.vy = boostV(ramp); P.boosted = true; boostFx(ramp); rampBoostLaunch(); }
+    else if (P.onRamp && perfT - P.boostGroundT < CHAIN_WINDOW) { P.vy = boostV(ramp); P.boosted = true; boostFx(ramp); rampBoostLaunch(); }
     else { P.vy = JUMP_V; P.chain = 0; }
     sfx.jump(); emit(P.x, P.y + 0.1, 0.4, 0, 2, 2, 1.5, 12);
   } else if (P.fromRamp && !P.boosted && P.airT < 0.16) {
-    P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch();
+    P.vy = boostV(P.rampRef); P.boosted = true; boostFx(P.rampRef); rampBoostLaunch();
   } else if (!P.spin && !P.eagle) {
     if (P.jumpDir === 0) { P.eagle = { t: 0 }; sfx.whoosh(); }
     else {
@@ -1122,7 +1238,7 @@ function rampBoostLaunch() {
     sfx.spin();
   } else P.chain = 1;
 }
-function boostFx() { popup("KICKER BOOST!", "big"); sfx.bonus(); emit(P.x, P.y, 0.3, 0, 3, 3, 2, 22); }
+function boostFx(r) { popup(r && r.k.tall ? "MEGA BOOST!" : "KICKER BOOST!", "big"); sfx.bonus(); emit(P.x, P.y, 0.3, 0, 3, 3, 2, 22); }
 function finishSpin() {
   P.spin = null; P.spinsThisAir++; P.spins++;
   const n = P.spinsThisAir;
@@ -1137,21 +1253,40 @@ function finishEagle() {
   popup("Spread eagle! +" + EAGLE_PTS, "big");
   sfx.spin();
 }
-function groundAt() {
-  let g = 0;
+function rampUnder() {
+  let best = null, g = 0;
   for (let i = 0; i < obs.length; i++) {
     const o = obs[i];
     if (!o.k.bump) continue;
     const dz = o.d - P.d, L = o.k.rz;
     if (dz < -L || dz > L || Math.abs(o.x - P.x) > o.k.rx) continue;
-    g = Math.max(g, o.k.h * (L - dz) / (2 * L));
+    const h = o.k.h * (L - dz) / (2 * L);
+    if (h > g) { g = h; best = o; }
   }
-  return g;
+  return best;
+}
+function groundAt() {
+  const r = rampUnder();
+  if (!r) return 0;
+  const dz = r.d - P.d, L = r.k.rz;
+  return r.k.h * (L - dz) / (2 * L);
+}
+function speedFactor() { return clamp((P.speed / baseSpeed(P.d) - 0.5) / 0.5, 0.3, 1.25); }
+// Launch speed when leaving a ramp's lip without pressing jump
+function rampLaunchV(r) {
+  if (r && r.k.tall) return 5 + (TALL_V + 1.8 - 5) * speedFactor();
+  return RAMP_V;
+}
+// Launch speed for a boost timed at the lip
+function boostV(r) {
+  if (r && r.k.tall) return 6 + (TALL_V + 4.2 - 6) * speedFactor();
+  return BOOST_V;
 }
 function land(g) {
   const onRampLanding = g > 0.02;
   const carriedBoost = P.launchBoosted;
   P.y = g; P.vy = 0; P.air = false; P.onRamp = onRampLanding; P.fromRamp = false; P.launchBoosted = false;
+  if (onRampLanding) { const ru = rampUnder(); if (ru) P.rampRef = ru; }
   if (onRampLanding && carriedBoost && P.chain >= 1) {
     P.boostGroundT = perfT;   // boost on this ramp (riding off the lip or jumping) keeps the chain going
   } else if (!(onRampLanding && P.chain >= 1 && perfT - P.boostGroundT < CHAIN_WINDOW)) {
@@ -1161,7 +1296,13 @@ function land(g) {
   if (P.spin) { if (P.spin.t / SPIN_T >= 0.4) finishSpin(); else { P.spin = null; popup("Too late!", "small"); } }
   if (P.eagle) { if (P.eagle.t / EAGLE_T >= 0.4) finishEagle(); else P.eagle = null; }
   sfx.land(); emit(P.x, 0.1, 0.2, 0, 2.5, 2, 2, 18); shake = Math.max(shake, 0.12);
-  if (P.airCombo >= 2) award(250 * P.airCombo, "COMBO x" + P.airCombo, "good");
+  if (P.airClears >= 2) {
+    const extra = P.airClearPts * (P.airClears - 1);
+    P.bonus += extra;
+    popup("MULTI-CLEAR x" + P.airClears + "! +" + extra, "big");
+    sfx.spin();
+  }
+  P.airClears = 0; P.airClearPts = 0;
   if (P.airT > 1.25 || P.maxY > 3.2) award(150, "Big air!", "small");
 }
 
@@ -1187,16 +1328,18 @@ function update(dt) {
     P.gy = g;
     if (!P.air) {
       if (P.onRamp && P.y > g + 0.05 && P.y > 0.25) {   // ran off the lip of a kicker
-        P.air = true; P.vy = RAMP_V; P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; P.maxY = P.y;
+        const lr = P.rampRef;
+        P.air = true; P.vy = rampLaunchV(lr); P.airT = 0; P.spinsThisAir = 0; P.airCombo = 0; P.maxY = P.y;
+        P.airClears = 0; P.airClearPts = 0;
         P.fromRamp = true; P.boosted = false; P.launchBoosted = false; P.jumpDir = Math.abs(P.vx) > 1.5 ? sgn(P.vx) : 0;
         sfx.jump(); emit(P.x, P.y, 0.4, 0, 2, 2, 1.5, 12);
         if (P.chain >= 1 && perfT - P.boostGroundT < 3 && P.boostGroundT > 0 && P.onRamp) {
           // landed a boosted jump on this ramp: riding off the lip keeps the chain with a boost
-          P.vy = BOOST_V; P.boosted = true; boostFx(); rampBoostLaunch();
+          P.vy = boostV(lr); P.boosted = true; boostFx(lr); rampBoostLaunch();
         }
         P.onRamp = false;
         if (!P.sawKickerTip) { P.sawKickerTip = true; popup("Tap jump at the lip for a BOOST", "small"); }
-      } else { P.y = g; P.onRamp = g > 0.02; }
+      } else { P.y = g; P.onRamp = g > 0.02; if (P.onRamp) { const ru = rampUnder(); if (ru) P.rampRef = ru; } }
     }
     if (P.air) {
       P.airT += dt; P.vy -= GRAV * dt; P.y += P.vy * dt;
@@ -1228,6 +1371,8 @@ function update(dt) {
 
   // obstacles
   if (state === "play" || state === "crash") {
+    placed.length = 0;
+    for (const o of obs) placed.push({ x: o.x, d: o.d, rx: o.k.rx, rz: o.k.rz, ramp: !!o.k.bump });
     while (nextSpawn < P.d + 140) { nextRowMin = 0; spawnRow(nextSpawn); nextSpawn = Math.max(nextSpawn + gapAt(nextSpawn), nextRowMin); }
   }
   for (let i = obs.length - 1; i >= 0; i--) {
@@ -1238,7 +1383,9 @@ function update(dt) {
         const dz0 = o.d - P.d;
         o.vx = dz0 < 80 && dz0 > 0 ? clamp((P.x - o.x) * 1.1, -3, 3) : 0;
       }
+      if ((o.vx !== 0 || o.vd !== 0) && !k.fly && !k.bump) avoidRamps(o, dt);
       o.x += o.vx * dt; o.d += o.vd * dt;
+      if ((o.vx !== 0 || o.vd !== 0) && !k.fly && !k.bump) pushOutOfRamps(o);
       if (o.x > 19.5) { o.x = 19.5; o.vx = -Math.abs(o.vx); } else if (o.x < -19.5) { o.x = -19.5; o.vx = Math.abs(o.vx); }
     }
     if (k.flip) o.mesh.rotation.y = o.vx >= 0 ? 0 : Math.PI;
@@ -1287,7 +1434,7 @@ function update(dt) {
       if (crossing && lat && o.h > 0) {
         if (!k.bump) {
           const bottom = o.y, top = o.y + o.h;
-          if (P.y < top - 0.02 && P.y + 1.7 > bottom) { crash(k.crash[Math.floor(Math.random() * k.crash.length)]); }
+          if (P.y < top - 0.02 && P.y + 1.7 > bottom) { o.hitNow = true; crash(k.crash[Math.floor(Math.random() * k.crash.length)]); }
           else if (P.air && P.y >= top - 0.02) o.cleared = true;
         }
       }
@@ -1296,7 +1443,9 @@ function update(dt) {
         if (!k.bump && dx < k.rx + 0.6) {
           if (o.cleared && k.pts && o.h > 0) {
             P.airCombo++; P.jumps++;
-            award(k.pts * (1 + Math.min(2, Math.floor(P.d / 1500))), "Cleared the " + k.label + "!", "good"); sfx.bonus();
+            const cp = k.pts * (1 + Math.min(2, Math.floor(P.d / 1500)));
+            if (P.air) { P.airClears++; P.airClearPts += cp; }
+            award(cp, "Cleared the " + k.label + "!", "good"); sfx.bonus();
           } else if (k.fly && o.y > 1.7) {
             award(k.pts, "Limbo under " + k.label + "!", "good"); sfx.bonus();
           } else if (k.nessie && o.h === 0) {
@@ -1304,6 +1453,17 @@ function update(dt) {
           }
         } else if (!k.bump && dx < k.rx + 1.4 && o.h > 0.5 && P.speed > 12) {
           P.bonus += 25; popup("Close call +25", "small"); sfx.close();
+        }
+      }
+    }
+    // through the uprights: airborne, passing between a goalpost pair without touching either tree
+    if (state === "play" && o.goal && !o.goalDone && o.goal.goal === o && o.x < o.goal.x) {
+      const gRz = o.k.rz + 0.55;
+      if (o.prevDz >= -gRz && dz < -gRz) {
+        o.goalDone = true; o.goal.goalDone = true;
+        const lo = o.x + o.k.rx + 0.3, hi = o.goal.x - o.goal.k.rx - 0.3;
+        if (P.air && P.x > lo && P.x < hi && !o.hitNow && !o.goal.hitNow) {
+          award(UPRIGHTS_PTS, "Through the uprights!", "big"); sfx.spin();
         }
       }
     }
@@ -1425,7 +1585,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // Test hook (used by automated checks)
-window.__broski = { get state() { return state; }, P, get obstacles() { return obs.length; }, version: GAME_VERSION, spawn: (id, x, ahead) => spawnObstacle(id, x, P.d + ahead), quiet: () => { clearObstacles(); nextSpawn = 1e9; }, warp: (d) => { clearObstacles(); P.d = d; nextSpawn = d + 40; trail.length = 0; } };
+window.__broski = { get state() { return state; }, P, get obstacles() { return obs.length; }, get obsList() { return obs; }, get cause() { return crashCause; }, goal: (x, ahead) => spawnGoal(x, P.d + ahead, false), version: GAME_VERSION, spawn: (id, x, ahead) => spawnObstacle(id, x, P.d + ahead), quiet: () => { clearObstacles(); nextSpawn = 1e9; }, warp: (d) => { clearObstacles(); P.d = d; nextSpawn = d + 40; trail.length = 0; } };
   </script>
 </body>
 </html>
